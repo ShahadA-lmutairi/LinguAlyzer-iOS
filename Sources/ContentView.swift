@@ -688,14 +688,32 @@ struct RootView: View {
 struct AnalyzeView: View {
     @EnvironmentObject var store: LinguAlyzerStore
 
+    enum Field: Hashable { case source, target }
+    @FocusState private var focused: Field?
+
     var body: some View {
         NavigationStack {
-            ScrollView {
-                content
-                    .padding(18)
+            ScrollViewReader { proxy in
+                ScrollView {
+                    content
+                        .padding(18)
+                }
+                // Lets the user swipe the keyboard away so it never hides the Analyze button.
+                .scrollDismissesKeyboard(.interactively)
+                // After Analyze, jump to the result so it is visible on iPhone too.
+                .onChange(of: store.current?.id) { _, newValue in
+                    guard newValue != nil else { return }
+                    withAnimation { proxy.scrollTo("result", anchor: .top) }
+                }
             }
             .background(Theme.canvas.ignoresSafeArea())
             .navigationBarHidden(true)
+            .toolbar {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Done") { focused = nil }
+                }
+            }
         }
     }
 
@@ -721,6 +739,7 @@ struct AnalyzeView: View {
                     .foregroundColor(Theme.muted)
             }
             TextEditor(text: $store.source)
+                .focused($focused, equals: .source)
                 .font(.system(size: 16))
                 .frame(minHeight: 110)
                 .scrollContentBackground(.hidden)
@@ -740,6 +759,7 @@ struct AnalyzeView: View {
                     .foregroundColor(Theme.muted)
             }
             TextEditor(text: $store.target)
+                .focused($focused, equals: .target)
                 .font(.system(size: 17))
                 .multilineTextAlignment(.trailing)
                 .environment(\.layoutDirection, .rightToLeft)
@@ -766,6 +786,7 @@ struct AnalyzeView: View {
         let enabled: Bool = store.canAnalyze
         let amount: Double = enabled ? 1.0 : 0.45
         return Button("Analyze text") {
+            focused = nil
             store.analyze()
         }
         .buttonStyle(PrimaryButtonStyle())
@@ -777,6 +798,7 @@ struct AnalyzeView: View {
     private var resultSection: some View {
         if let review = store.current {
             resultCard(review)
+                .id("result")
         }
     }
 
@@ -1021,6 +1043,7 @@ struct GlossaryView: View {
 
 struct HistoryView: View {
     @EnvironmentObject var store: LinguAlyzerStore
+    @State private var confirmClear = false
 
     var body: some View {
         NavigationStack {
@@ -1041,9 +1064,17 @@ struct HistoryView: View {
     private var historyList: some View {
         List {
             Section {
-                Button("Clear all history") {
-                    store.history = []
-                    store.persist()
+                Button("Clear all history", role: .destructive) {
+                    confirmClear = true
+                }
+                .confirmationDialog("Delete all saved reviews?",
+                                    isPresented: $confirmClear,
+                                    titleVisibility: .visible) {
+                    Button("Delete all", role: .destructive) {
+                        store.history = []
+                        store.persist()
+                    }
+                    Button("Cancel", role: .cancel) {}
                 }
             }
             Section {
@@ -1142,5 +1173,8 @@ struct ContentView: View {
         RootView()
             .environmentObject(store)
             .tint(Theme.forest)
+            // The palette is built for a light background. In Dark Mode the text
+            // inside the text boxes turned white on a light card and became unreadable.
+            .preferredColorScheme(.light)
     }
 }
