@@ -312,7 +312,9 @@ enum Analyzer {
 
         // 4b. Language detection (NaturalLanguage)
         let detected = ArabicText.dominantLanguage(target)
-        if let language = detected.language, language != .arabic, detected.confidence >= 0.5 {
+        // Only meaningful when the text is not mostly Arabic script: short Arabic
+        // texts are often guessed as Persian or Urdu, which was a false alarm.
+        if arabicRatio < 0.85, let language = detected.language, language != .arabic, detected.confidence >= 0.5 {
             let name = Locale(identifier: "en").localizedString(forLanguageCode: language.rawValue) ?? language.rawValue
             findings.append(Finding(category: "Language",
                                     title: "Target may not be Arabic",
@@ -349,7 +351,7 @@ enum Analyzer {
         for pair in punctuation {
             let present: Bool
             if pair.0 == "," {
-                present = !matches(in: target, pattern: "(?<!\\d),(?!\\d)").isEmpty
+                present = !matches(in: target, pattern: "(?<!\\d),|,(?!\\d)").isEmpty
             } else {
                 present = target.contains(pair.0)
             }
@@ -402,7 +404,7 @@ enum Analyzer {
         var result = text
         for s in accepted where s.applicable {
             if s.original == "," {
-                result = result.replacingOccurrences(of: "(?<!\\d),(?!\\d)", with: "،", options: .regularExpression)
+                result = result.replacingOccurrences(of: "(?<!\\d),|,(?!\\d)", with: "،", options: .regularExpression)
             } else {
                 result = result.replacingOccurrences(of: s.original, with: s.replacement)
             }

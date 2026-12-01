@@ -35,7 +35,7 @@ final class FullAppUITests: XCTestCase {
     }
 
     private func textContaining(_ part: String) -> XCUIElement {
-        app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", part)).firstMatch
+        app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", part)).firstMatch
     }
 
     private func scrollTo(_ element: XCUIElement, maxSwipes: Int = 8) {
@@ -222,7 +222,15 @@ final class FullAppUITests: XCTestCase {
         analyze()
         tab("History")
         app.buttons["Clear all history"].tap()
-        app.buttons["Cancel"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Delete all"].waitForExistence(timeout: 3))
+        let cancel = app.buttons["Cancel"].firstMatch
+        if cancel.exists {
+            cancel.tap()                       // iPhone: action sheet with Cancel
+        } else {
+            // iPad: the dialog is a popover; tapping outside cancels it
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.1)).tap()
+        }
+        XCTAssertTrue(app.buttons["Delete all"].waitForNonExistence(timeout: 3))
         XCTAssertTrue(textContaining("Go to Settings").waitForExistence(timeout: 3), "Cancel deleted the history")
     }
 
@@ -249,7 +257,9 @@ final class FullAppUITests: XCTestCase {
 
     func testLandscapeAnalyzeAndTabs() {
         XCUIDevice.shared.orientation = .landscapeLeft
+        Thread.sleep(forTimeInterval: 2)       // let the rotation finish before tapping
         app.buttons["Sample"].tap()
+        XCTAssertTrue(app.buttons["Analyze text"].isEnabled, "Sample did not fill the texts")
         analyze()
         for name in ["Suggestions", "Glossary", "History", "About", "Analyze"] { tab(name) }
         XCUIDevice.shared.orientation = .portrait
