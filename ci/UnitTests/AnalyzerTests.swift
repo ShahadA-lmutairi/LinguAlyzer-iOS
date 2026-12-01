@@ -40,22 +40,22 @@ final class AnalyzerTests: XCTestCase {
         XCTAssertEqual(clean.score, 100)
     }
 
-    func testApplyReplacesOnlyAcceptedSuggestions() {
+    func testApplyReplacesOnlyAcceptedSuggestions() throws {
         let review = Analyzer.review(source: "Tap Continue, then review.",
                                      target: "اضغط متابعة, ثم راجع بواسطة التطبيق.",
                                      glossary: [])
-        let comma = review.suggestions.first { $0.original == "," }!
-        let phrasing = review.suggestions.first { $0.original == "بواسطة" }!
+        let comma = try XCTUnwrap(review.suggestions.first { $0.original == "," }, "No comma suggestion")
+        let phrasing = try XCTUnwrap(review.suggestions.first { $0.original == "بواسطة" })
 
         XCTAssertEqual(Analyzer.apply([comma], to: review.target), "اضغط متابعة، ثم راجع بواسطة التطبيق.")
         XCTAssertEqual(Analyzer.apply([phrasing], to: review.target), "اضغط متابعة, ثم راجع عبر التطبيق.")
         XCTAssertEqual(Analyzer.apply([], to: review.target), review.target)
     }
 
-    func testCommaSuggestionKeepsNumberCommas() {
+    func testCommaSuggestionKeepsNumberCommas() throws {
         let review = Analyzer.review(source: "Pay 1,500, then continue.",
                                      target: "ادفع 1,500, ثم تابع.", glossary: [])
-        let comma = review.suggestions.first { $0.original == "," }!
+        let comma = try XCTUnwrap(review.suggestions.first { $0.original == "," }, "No comma suggestion")
         XCTAssertEqual(Analyzer.apply([comma], to: review.target), "ادفع 1,500، ثم تابع.")
     }
 
