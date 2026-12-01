@@ -429,6 +429,11 @@ final class LinguAlyzerStore: ObservableObject {
     }
 
     init() {
+        // UI tests start from a clean install state.
+        if ProcessInfo.processInfo.environment["LINGUALYZER_RESET"] == "1" {
+            UserDefaults.standard.removeObject(forKey: "lingualyzer.glossary")
+            UserDefaults.standard.removeObject(forKey: "lingualyzer.history")
+        }
         let defaults = [
             GlossaryTerm(english: "settings", arabic: "الإعدادات"),
             GlossaryTerm(english: "privacy", arabic: "الخصوصية"),
@@ -740,6 +745,7 @@ struct AnalyzeView: View {
             }
             TextEditor(text: $store.source)
                 .focused($focused, equals: .source)
+                .accessibilityIdentifier("sourceEditor")
                 .font(.system(size: 16))
                 .frame(minHeight: 110)
                 .scrollContentBackground(.hidden)
@@ -760,6 +766,7 @@ struct AnalyzeView: View {
             }
             TextEditor(text: $store.target)
                 .focused($focused, equals: .target)
+                .accessibilityIdentifier("targetEditor")
                 .font(.system(size: 17))
                 .multilineTextAlignment(.trailing)
                 .environment(\.layoutDirection, .rightToLeft)
