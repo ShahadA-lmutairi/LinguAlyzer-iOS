@@ -69,7 +69,7 @@ final class FullAppUITests: XCTestCase {
         XCTAssertTrue(text("No reviews yet").waitForExistence(timeout: 5))
 
         tab("About")
-        XCTAssertTrue(text("What it does not do").waitForExistence(timeout: 5))
+        XCTAssertTrue(textContaining("What it does not do").waitForExistence(timeout: 5))
         XCTAssertTrue(textContaining("Everything runs on your device").exists)
 
         tab("Analyze")
@@ -186,10 +186,13 @@ final class FullAppUITests: XCTestCase {
 
         // Delete it again
         tab("Glossary")
-        let row = app.staticTexts["review"].firstMatch
+        let row = app.cells.containing(.staticText, identifier: "review").firstMatch
         scrollTo(row)
+        XCTAssertTrue(row.exists, "Added term row not found")
         row.swipeLeft()
-        app.buttons["Delete"].firstMatch.tap()
+        let delete = app.buttons.matching(NSPredicate(format: "label ==[c] 'Delete'")).firstMatch
+        XCTAssertTrue(delete.waitForExistence(timeout: 3), "Swipe to delete did not show Delete")
+        delete.tap()
         XCTAssertTrue(textContaining("Approved terms (7)").waitForExistence(timeout: 3))
     }
 
