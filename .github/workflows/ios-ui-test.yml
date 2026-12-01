@@ -40,9 +40,14 @@ jobs:
                       print(d["udid"], file=sys.stdout); print(d["name"], runtime, file=sys.stderr); sys.exit(0)
           sys.exit(1)' "${{ matrix.device }}")
           cd ci
-          set -o pipefail
           xcodebuild test \
             -project LinguAlyzer.xcodeproj \
             -scheme LinguAlyzer \
             -destination "id=$UDID" \
-            | tail -120
+            -resultBundlePath TestResults.xcresult \
+            > test.log 2>&1 || STATUS=$?
+          tail -60 test.log
+          echo "::group::Failures"
+          grep -E "error: |XCTAssert|Test Case .* failed|crashed|Fatal error" test.log | head -100 || true
+          echo "::endgroup::"
+          exit ${STATUS:-0}
